@@ -47,7 +47,7 @@
     "publish": {
       "provider": "github",
       "owner": "buzzjay84",
-      "repo": "ieces-news-manager",
+      "repo": "ieces-media-manager",
       "releaseType": "release"
     }
   },
