@@ -8,7 +8,8 @@ const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-const MEDIA_APP_KEY = "news";
+// Teachers and students have separate allowed lists in Dashboard Manager.
+const ALLOW_LIST_KEYS = { teacher: "news", student: "news_student" };
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -96,23 +97,19 @@ Deno.serve(async (request: Request) => {
 
     if (role !== "student" && role !== "teacher") return json(400, { error: "Invalid registration role." });
 
-    if (role === "teacher") {
-      // Teacher registration requires allowed-user access.
-      const { data: allowed, error: allowedError } = await supabaseAdmin.rpc(
-        "is_app_email_allowed",
-        { app_key: MEDIA_APP_KEY, candidate_email: normalizedEmail },
-      );
-      if (allowedError) {
-        return json(500, {
-          error: "Could not verify the registration allowlist.",
-        });
-      }
-      if (!allowed) {
-        return json(403, {
-          error: "Email not authorized to register. Contact your administrator.",
-        });
+    const { data: allowed, error: allowedError } = await supabaseAdmin.rpc(
+      "is_app_email_allowed",
+      { app_key: ALLOW_LIST_KEYS[role], candidate_email: normalizedEmail },
+    );
+    if (allowedError) {
+      return json(500, {
+        error: "Could not verify the registration allowlist.",
+      });
     }
-
+    if (!allowed) {
+      return json(403, {
+        error: `Email not authorized to register as a ${role}. Contact your administrator.`,
+      });
     }
 
     const [emailProfileResult, usernameProfileResult] = await Promise.all([

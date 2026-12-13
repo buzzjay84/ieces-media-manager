@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MEDIA_APP_KEY, supabase } from "../lib/supabase";
+import { allowListKey, supabase } from "../lib/supabase";
 import { registrationErrorMessage } from "../lib/registrationError.mjs";
 import { validateMediaSession } from "../lib/mediaAuth";
 import iecesLogo from "../image/ieceslogo.png";
@@ -220,7 +220,7 @@ function LoginForm({ onGoRegister }) {
 
       <button onClick={() => onGoRegister("teacher")} className="mt-3 w-full text-center text-xs font-bold text-rose-900 hover:underline">Register as Teacher</button>
       <p className="text-slate-400 text-xs text-center mt-4">
-        Student registration is open to everyone.
+        Only emails allowed by your school administrator can register.
       </p>
     </div>
   );
@@ -260,24 +260,19 @@ function RegisterForm({ onGoLogin, role }) {
     setLoading(true);
     try {
 
-    if (role === "teacher") {
-      // Teachers require allowed-user access.
-      const { data: allowed, error: allowErr } = await supabase.rpc(
-        "is_app_email_allowed",
-        {
-          app_key: MEDIA_APP_KEY,
-          candidate_email: form.email.trim().toLowerCase(),
-        },
+    const { data: allowed, error: allowErr } = await supabase.rpc(
+      "is_app_email_allowed",
+      {
+        app_key: allowListKey(role),
+        candidate_email: form.email.trim().toLowerCase(),
+      },
+    );
+
+    if (allowErr || !allowed) {
+      setError(
+        `Your email is not authorized to register as a ${role}. Contact your school administrator.`,
       );
-
-      if (allowErr || !allowed) {
-        setError(
-          "Your email is not authorized to register. Contact your school administrator.",
-        );
-        setLoading(false);
-        return;
-    }
-
+      return;
     }
 
     const email = form.email.trim().toLowerCase();
@@ -289,7 +284,7 @@ function RegisterForm({ onGoLogin, role }) {
       middle_initial: form.middleInitial.trim() || null,
     };
 
-    // The server enforces teacher eligibility and creates a deterministic,
+    // The server enforces the allowed list and creates a deterministic,
     // Media-only Auth identity plus its app-specific profile.
     const { data: functionData, error: functionError } =
       await supabase.functions.invoke("news-register", {
@@ -342,7 +337,7 @@ function RegisterForm({ onGoLogin, role }) {
         {role === "teacher" ? "Teacher Registration" : "Student Registration"}
       </h2>
       <p className="text-slate-500 text-sm mb-6">
-        {role === "teacher" ? "Your email must be in the allowed users list." : "Anyone can register. Your articles will be sent to teachers for review and approval."}
+        {role === "teacher" ? "Your email must be in the allowed teachers list." : "Your email must be in the allowed students list. Your articles will be sent to teachers for review and approval."}
       </p>
 
       <form onSubmit={handleRegister} className="space-y-3">

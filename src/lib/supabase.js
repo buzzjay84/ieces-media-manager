@@ -17,6 +17,8 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 // Dashboard Manager's authoritative application key for Media Manager is
 // "news". The presence table separately uses "media" as its app_id.
 export const MEDIA_APP_KEY = 'news'
+// Teachers and students have separate allowed lists in Dashboard Manager.
+export const allowListKey = (role) => role === 'student' ? 'news_student' : MEDIA_APP_KEY
 
 // ── Storage bucket name (create this in Supabase → Storage) ─────────────────
 export const BUCKET = 'news-photos'

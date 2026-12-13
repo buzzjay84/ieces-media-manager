@@ -1,4 +1,4 @@
-import { MEDIA_APP_KEY, supabase } from "./supabase";
+import { MEDIA_APP_KEY, allowListKey, supabase } from "./supabase";
 
 // `retry: true` means the check itself failed (e.g. offline), not that access was denied.
 export async function validateMediaSession(session) {
@@ -41,12 +41,10 @@ export async function validateMediaSession(session) {
     };
   }
 
-  if (profile.role === "student") return { valid: true, profile };
-
   const { data: allowed, error: allowError } = await supabase.rpc(
     "is_app_email_allowed",
     {
-      app_key: MEDIA_APP_KEY,
+      app_key: allowListKey(profile.role),
       candidate_email: profile.real_email,
     },
   );
