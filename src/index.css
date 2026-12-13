@@ -1,6 +1,18 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Tailwind v4 changed these defaults; keep the v3 look. */
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+  ::placeholder { color: var(--color-gray-400, #9ca3af); }
+  button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
+}
 
 :root {
   --maroon: #7B1C1C;
@@ -29,10 +41,59 @@ body {
 .drag-region { -webkit-app-region: drag; }
 .no-drag { -webkit-app-region: no-drag; }
 
-@layer utilities {
-  .text-maroon { color: var(--maroon); }
-  .bg-maroon { background-color: var(--maroon); }
-  .border-maroon { border-color: var(--maroon); }
+@utility text-maroon { color: var(--maroon); }
+@utility bg-maroon { background-color: var(--maroon); }
+@utility border-maroon { border-color: var(--maroon); }
+
+/* ── Interface transitions ── */
+.modal-overlay { transition: opacity 200ms var(--ease-out); }
+.modal-panel { transition: transform 250ms var(--ease-out); }
+.modal-overlay[data-closing],
+.modal-overlay[data-closing] .modal-panel { transition-duration: 150ms; }
+.modal-overlay[data-closing] { opacity: 0; }
+.modal-overlay[data-closing] .modal-panel { transform: scale(0.96); }
+
+.update-banner { transition: transform 250ms var(--ease-out); }
+
+@starting-style {
+  .modal-overlay { opacity: 0; }
+  .modal-panel { transform: scale(0.96) translateY(8px); }
+  .update-banner { transform: translateY(-100%); }
+}
+
+.toast {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(100%);
+  transition: opacity 250ms var(--ease-out), transform 250ms var(--ease-out), visibility 250ms;
+}
+.toast[data-open] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+}
+
+.article-card,
+.login-content-card { animation: rise-in 250ms var(--ease-out) backwards; }
+.article-card[data-removing] {
+  opacity: 0;
+  transform: scale(0.96);
+  pointer-events: none;
+}
+
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes fade-in { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-panel,
+  .update-banner { transition: none; }
+  .modal-overlay[data-closing] .modal-panel,
+  .article-card[data-removing],
+  .toast { transform: none; }
+  .article-card,
+  .login-content-card { animation-name: fade-in; }
 }
 
 /* Post-login splash screen */
@@ -109,6 +170,179 @@ body {
   .login-splash-text {
     animation-timing-function: linear;
   }
+}
+
+/* Login branding panel: two layers of red and gold glows drifting over a dark base */
+.login-brand-panel {
+  overflow: hidden;
+  background: linear-gradient(160deg, #a30f2d 0%, #7f0d26 50%, #43060f 100%);
+}
+
+.login-brand-panel::before,
+.login-brand-panel::after {
+  content: "";
+  position: absolute;
+  inset: -35%;
+  pointer-events: none;
+  animation: brand-drift 14s ease-in-out infinite alternate;
+}
+
+.login-brand-panel::before {
+  background:
+    radial-gradient(36% 30% at 28% 24%, rgb(245 180 30 / 85%), transparent 100%),
+    radial-gradient(40% 36% at 74% 76%, rgb(220 20 50 / 75%), transparent 100%);
+}
+
+.login-brand-panel::after {
+  background:
+    radial-gradient(34% 30% at 78% 30%, rgb(225 29 50 / 70%), transparent 100%),
+    radial-gradient(26% 22% at 20% 82%, rgb(212 160 23 / 60%), transparent 100%);
+  animation-name: brand-drift-reverse;
+  animation-duration: 19s;
+}
+
+@keyframes brand-drift {
+  from { transform: translate(-9%, -7%) rotate(0deg) scale(1); }
+  to { transform: translate(9%, 8%) rotate(35deg) scale(1.15); }
+}
+
+@keyframes brand-drift-reverse {
+  from { transform: translate(8%, 6%) rotate(0deg) scale(1.12); }
+  to { transform: translate(-8%, -8%) rotate(-40deg) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-brand-panel::before,
+  .login-brand-panel::after { animation: none; }
+}
+
+/* Looping login logo. Camera tour 0-4.4s, parts 4.5s, title 6.15s, light swipe 6.9-7.8s,
+   hold 5s, fade out 12.8s. AnimatedLogo.jsx restarts the loop when the fade-out ends. */
+.animated-logo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  animation: logo-fade-out 500ms ease-in-out 12.8s forwards;
+}
+
+.animated-logo > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The intact logo fades in behind the parts, hiding the cut-out edges. */
+.animated-logo-full { animation: fade-in 400ms ease-in-out 6.9s backwards; }
+
+.animated-logo-part {
+  animation: logo-part-in 550ms cubic-bezier(0.34, 1.3, 0.64, 1) backwards;
+}
+.animated-logo-camera { animation-duration: 200ms; }
+.animated-logo-title { transform-origin: 50% 73%; }
+
+/* Pre-rendered 3D camera: 5 turns (rows) of 14 frames, 360px each. */
+.animated-logo > .camera-tour {
+  inset: 10%;
+  width: 80%;
+  height: 80%;
+  animation:
+    camera-tour 4.4s ease-in-out both,
+    logo-fade-out 200ms linear 4.4s forwards;
+}
+
+.camera-tour-frames {
+  position: absolute;
+  inset: 0;
+  background-size: 1400% 500%;
+  animation: camera-tour-frames 4.4s steps(14, jump-none) both;
+}
+
+.camera-tour-flash {
+  position: absolute;
+  inset: -20%;
+  opacity: 0;
+  background: radial-gradient(circle, white 0%, rgb(255 246 220 / 80%) 14%, rgb(255 225 160 / 25%) 32%, transparent 52%);
+  animation: camera-tour-flash 4.4s linear;
+}
+
+/* Each stop holds while it shoots, with a small recoil. */
+@keyframes camera-tour {
+  0% { opacity: 0; transform: scale(0.5); }
+  6% { opacity: 1; }
+  17%, 22%, 25% { transform: translate(-6%, 1%) scale(0.95); }
+  19% { transform: translate(-4%, 1%) scale(0.89); }
+  37.5%, 43%, 45.5% { transform: translate(6%, -2%) scale(0.95); }
+  39.5% { transform: translate(4%, 0%) scale(0.89); }
+  58%, 63.5%, 66% { transform: translate(0, -3%) scale(0.98); }
+  60% { transform: translate(0, -6%) scale(0.92); }
+  78.4%, 84%, 86.4% { transform: scale(1.12); }
+  80.4% { transform: scale(1.02); }
+  100% { opacity: 1; transform: translate(-9.9%, -2%) scale(0.56); }
+}
+
+@keyframes camera-tour-frames {
+  0%, 2.3% { background-position: 0% 0%; }
+  17%, 24.99% { background-position: 100% 0%; }
+  25% { background-position: 0% 25%; }
+  37.5%, 45.49% { background-position: 100% 25%; }
+  45.5% { background-position: 0% 50%; }
+  58%, 65.99% { background-position: 100% 50%; }
+  66% { background-position: 0% 75%; }
+  78.4%, 86.39% { background-position: 100% 75%; }
+  86.4% { background-position: 0% 100%; }
+  100% { background-position: 100% 100%; }
+}
+
+/* Moves to the lens for each shot. */
+@keyframes camera-tour-flash {
+  0%, 17% { opacity: 0; transform: translate(-20%, 6%) scale(0.4); }
+  18.5% { opacity: 1; transform: translate(-20%, 6%); }
+  25% { opacity: 0; transform: translate(-20%, 6%) scale(1.1); }
+  25.01%, 37.5% { opacity: 0; transform: translate(21%, -1%) scale(0.4); }
+  39% { opacity: 1; transform: translate(21%, -1%); }
+  45.5% { opacity: 0; transform: translate(21%, -1%) scale(1.1); }
+  45.51%, 58% { opacity: 0; transform: translate(11%, 18%) scale(0.4); }
+  59.5% { opacity: 1; transform: translate(11%, 18%); }
+  66% { opacity: 0; transform: translate(11%, 18%) scale(1.1); }
+  66.01%, 78.4% { opacity: 0; transform: translate(4%, 4%) scale(0.4); }
+  80% { opacity: 1; transform: translate(4%, 4%) scale(1.2); }
+  86.4%, 100% { opacity: 0; transform: translate(4%, 4%) scale(1.3); }
+}
+
+/* Light swipe across the title. A shape, not a mask-image: those are blocked on file:// pages. */
+.animated-logo-shine {
+  clip-path: polygon(19.0% 60.8%, 81.1% 62.8%, 84.8% 71.8%, 87.2% 79.3%, 90.0% 81.8%, 86.3% 85.0%, 85.7% 90.8%, 77.1% 85.2%, 63.5% 82.2%, 50.0% 81.1%, 36.1% 82.2%, 22.9% 85.4%, 14.5% 90.8%, 14.2% 85.0%, 10.5% 81.8%, 12.9% 80.1%, 14.8% 72.3%);
+  pointer-events: none;
+}
+
+.animated-logo-shine::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 90%) 50%, transparent 62%);
+  transform: translateX(-100%);
+  animation: logo-shine 900ms ease-in-out 6.9s;
+}
+
+@keyframes logo-shine {
+  to { transform: translateX(100%); }
+}
+
+@keyframes logo-part-in {
+  from { opacity: 0; transform: var(--from); }
+}
+
+@keyframes logo-fade-out {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animated-logo,
+  .animated-logo-full { animation: none; }
+  .animated-logo-part,
+  .animated-logo > .camera-tour,
+  .animated-logo-shine { display: none; }
 }
 
 /* Login logo pulse */
@@ -204,7 +438,6 @@ body {
     0 24px 60px rgb(15 23 42 / 25%),
     inset 0 1px 0 rgb(255 255 255 / 80%);
   backdrop-filter: blur(22px) saturate(145%);
-  -webkit-backdrop-filter: blur(22px) saturate(145%);
 }
 
 .login-content-card h2,

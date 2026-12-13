@@ -23,14 +23,14 @@ export default function Sidebar({
   };
 
   return (
-    <aside className="w-64 flex-shrink-0 flex flex-col border-r border-slate-200 bg-white h-screen">
+    <aside className="w-64 shrink-0 flex flex-col border-r border-slate-200 bg-white h-screen">
       {/* Logo Header */}
       <div
-        className="px-5 py-5 border-b border-slate-100 flex-shrink-0"
+        className="px-5 py-5 border-b border-slate-100 shrink-0"
         style={{ background: "linear-gradient(145deg, #7B1C1C, #881337)" }}
       >
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-xl flex-shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-xl shrink-0">
             <img src={iecesLogo} alt="IECES Logo" className="w-8 h-8" />
           </div>
           <div>
@@ -59,7 +59,7 @@ export default function Sidebar({
               onClick={() => onSelectCategory(cat.tag)}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
                 isActive
-                  ? "bg-rose-50 text-rose-900 shadow-sm"
+                  ? "bg-rose-50 text-rose-900 shadow-xs"
                   : "text-slate-600 hover:bg-slate-50"
               }`}
             >
@@ -98,7 +98,7 @@ export default function Sidebar({
       </nav>
 
       {/* User Footer */}
-      <div className="p-4 border-t border-slate-100 flex-shrink-0">
+      <div className="p-4 border-t border-slate-100 shrink-0">
         <div className="flex items-center gap-3 mb-3">
           <div className="w-8 h-8 rounded-full bg-rose-100 flex items-center justify-center text-rose-900 text-xs font-black uppercase">
             {user.email?.[0] || "U"}

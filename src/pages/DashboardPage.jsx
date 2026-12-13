@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "../lib/supabase";
 import ArticleCard from "../components/ArticleCard";
 import ArticleModal from "../components/ArticleModal";
@@ -15,11 +15,17 @@ export default function DashboardPage({ session, profile }) {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const [toast, setToast] = useState(null);
+  const [removingId, setRemovingId] = useState(null);
+  const [toast, setToast] = useState({ msg: "", type: "success", open: false });
+  const toastTimer = useRef(null);
 
   const showToast = (msg, type = "success") => {
-    setToast({ msg, type });
-    setTimeout(() => setToast(null), 3000);
+    clearTimeout(toastTimer.current);
+    setToast({ msg, type, open: true });
+    toastTimer.current = setTimeout(
+      () => setToast((current) => ({ ...current, open: false })),
+      3000,
+    );
   };
 
   const fetchArticles = useCallback(async () => {
@@ -57,8 +63,15 @@ export default function DashboardPage({ session, profile }) {
   const handleDelete = async () => {
     if (!deleteTarget) return;
 
-    // Delete photos from storage bucket
-    if (deleteTarget.photos?.length) {
+    // Delete the row first: if that fails, the article must keep its photos.
+    // RLS denials return no error, just zero rows.
+    const { data: deleted, error } = await supabase
+      .from("news_articles")
+      .delete()
+      .eq("id", deleteTarget.id)
+      .select("id");
+
+    if (!error && deleted?.length && deleteTarget.photos?.length) {
       const paths = deleteTarget.photos
         .map((url) => {
           const parts = url.split("/news-photos/");
@@ -70,18 +83,17 @@ export default function DashboardPage({ session, profile }) {
       }
     }
 
-    const { error } = await supabase
-      .from("news_articles")
-      .delete()
-      .eq("id", deleteTarget.id);
-
-    if (!error) {
+    if (!error && deleted?.length) {
       showToast("Article deleted successfully.");
-      fetchArticles();
+      // Let the card fade out (200ms in index.css) before it leaves the grid.
+      setRemovingId(deleteTarget.id);
+      setTimeout(() => {
+        setArticles((prev) => prev.filter((a) => a.id !== deleteTarget.id));
+        fetchArticles();
+      }, 200);
     } else {
       showToast("Failed to delete article.", "error");
     }
-    setDeleteTarget(null);
   };
 
   // Filter articles based on sidebar category selection and search query
@@ -115,7 +127,7 @@ export default function DashboardPage({ session, profile }) {
       {/* Main content */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top bar */}
-        <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center gap-4 flex-shrink-0">
+        <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center gap-4 shrink-0">
           <div className="flex-1">
             <h1
               className="text-lg font-black text-slate-900"
@@ -126,7 +138,7 @@ export default function DashboardPage({ session, profile }) {
                 : selectedCategory}
             </h1>
             <p className="text-xs text-slate-400">
-              {isTeacher ? "Review student submissions and manage published articles" : "My articles ? submissions require teacher approval"}
+              {isTeacher ? "Review student submissions and manage published articles" : "My articles · submissions require teacher approval"}
             </p>
           </div>
 
@@ -150,14 +162,14 @@ export default function DashboardPage({ session, profile }) {
               placeholder="Search articles…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 pr-4 py-2 rounded-lg border border-slate-200 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 w-56 transition"
+              className="pl-9 pr-4 py-2 rounded-lg border border-slate-200 text-sm bg-slate-50 focus:outline-hidden focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 w-56 transition"
             />
           </div>
 
           {/* Add / New Article button */}
           <button
             onClick={handleNewArticle}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-bold shadow-sm transition-all hover:opacity-90 active:scale-95"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-bold shadow-xs transition-all hover:opacity-90 active:scale-95"
             style={{ background: "linear-gradient(135deg, #7B1C1C, #881337)" }}
           >
             <svg
@@ -181,11 +193,11 @@ export default function DashboardPage({ session, profile }) {
           {[ ["all", "All"], ["pending", `Pending review (${articles.filter(a => a.status === "pending").length})`], ["published", "Published"] ].map(([value, label]) => (
             <button key={value} onClick={() => setStatusFilter(value)} className={`px-3 py-2 rounded-lg text-xs font-bold ${statusFilter === value ? "bg-rose-100 text-rose-900" : "text-slate-500"}`}>{label}</button>
           ))}
-          <button onClick={fetchArticles} className="ml-auto text-xs text-rose-900">Refresh</button>
+          <button onClick={fetchArticles} disabled={loading} className="ml-auto text-xs text-rose-900 disabled:opacity-50">{loading ? "Refreshing…" : "Refresh"}</button>
         </div>
         {/* Article Grid */}
         <div className="flex-1 overflow-y-auto p-6">
-          {loading ? (
+          {loading && articles.length === 0 ? (
             <div className="flex items-center justify-center h-48">
               <div className="w-8 h-8 border-4 border-rose-900 border-t-transparent rounded-full animate-spin" />
             </div>
@@ -212,6 +224,7 @@ export default function DashboardPage({ session, profile }) {
                   onDelete={isTeacher || article.status === "pending" ? handleDeleteConfirm : null}
                   canEdit={isTeacher || article.status === "pending"}
                   isTeacher={isTeacher}
+                  removing={article.id === removingId}
                 />
               ))}
             </div>
@@ -242,20 +255,20 @@ export default function DashboardPage({ session, profile }) {
         <DeleteConfirmModal
           title={deleteTarget.title}
           onConfirm={handleDelete}
-          onCancel={() => setDeleteTarget(null)}
+          onClose={() => setDeleteTarget(null)}
         />
       )}
 
       {/* Toast Notification */}
-      {toast && (
-        <div
-          className={`fixed bottom-6 right-6 px-5 py-3 rounded-xl text-sm font-bold text-white shadow-lg transition-all z-50 ${
-            toast.type === "error" ? "bg-red-600" : "bg-emerald-600"
-          }`}
-        >
-          {toast.type === "error" ? "⚠️" : "✅"} {toast.msg}
-        </div>
-      )}
+      <div
+        role="status"
+        data-open={toast.open || undefined}
+        className={`toast fixed bottom-6 right-6 px-5 py-3 rounded-xl text-sm font-bold text-white shadow-lg z-50 ${
+          toast.type === "error" ? "bg-red-600" : "bg-emerald-600"
+        }`}
+      >
+        {toast.msg && (toast.type === "error" ? "⚠️ " : "✅ ") + toast.msg}
+      </div>
     </div>
   );
 }

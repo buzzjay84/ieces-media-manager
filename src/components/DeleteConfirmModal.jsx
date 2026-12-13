@@ -1,7 +1,13 @@
-export default function DeleteConfirmModal({ title, onConfirm, onCancel }) {
+import { useState } from "react";
+import { useClosing } from "../lib/useClosing";
+
+export default function DeleteConfirmModal({ title, onConfirm, onClose }) {
+  const [closingProps, closeThen] = useClosing();
+  const [deleting, setDeleting] = useState(false);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
+    <div {...closingProps} className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 modal-panel">
         <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center text-2xl mx-auto mb-4">
           🗑️
         </div>
@@ -12,16 +18,22 @@ export default function DeleteConfirmModal({ title, onConfirm, onCancel }) {
         </p>
         <div className="flex gap-3">
           <button
-            onClick={onCancel}
+            onClick={() => closeThen(onClose)}
+            disabled={deleting}
             className="flex-1 py-2.5 rounded-xl text-sm font-bold text-slate-600 border border-slate-200 hover:bg-slate-50 transition"
           >
             Cancel
           </button>
           <button
-            onClick={onConfirm}
-            className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white bg-red-600 hover:bg-red-700 transition"
+            disabled={deleting}
+            onClick={async () => {
+              setDeleting(true);
+              await onConfirm();
+              closeThen(onClose);
+            }}
+            className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white bg-red-600 hover:bg-red-700 transition disabled:opacity-60"
           >
-            Yes, Delete
+            {deleting ? "Deleting…" : "Yes, Delete"}
           </button>
         </div>
       </div>

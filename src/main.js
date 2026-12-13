@@ -125,7 +125,8 @@ app.whenReady().then(() => {
   createApplicationMenu()
 
   if (!isDev) {
-    autoUpdater.checkForUpdatesAndNotify()
+    // Offline or no release yet: try again on the next launch.
+    autoUpdater.checkForUpdatesAndNotify().catch((error) => console.error(error))
   }
 
   app.on('activate', () => {
@@ -159,6 +160,7 @@ ipcMain.handle('pick-images', async () => {
 
 // IPC: open URL in browser
 ipcMain.handle('open-url', async (_, url) => {
+  if (new URL(url).protocol !== 'https:') throw new Error('Only https links can be opened.')
   await shell.openExternal(url)
 })
 

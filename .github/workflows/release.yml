@@ -10,16 +10,18 @@ permissions:
 
 jobs:
   release:
+    # Releases are built and published in the public mirror only.
+    if: github.repository == 'buzzjay84/ieces-media-manager'
     runs-on: windows-latest
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 24
           cache: "npm"
 
       - name: Install Dependencies
@@ -28,4 +30,4 @@ jobs:
       - name: Build and Publish Installer to GitHub Releases
         run: npm run release
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}

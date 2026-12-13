@@ -1,6 +1,11 @@
 import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
 import mammoth from "mammoth";
+import { useClosing } from "../lib/useClosing";
+
+const currentYear = new Date().getFullYear();
+// 2024 (first records) through next year.
+const YEARS = Array.from({ length: currentYear - 2022 }, (_, i) => String(2024 + i));
 
 export default function ArticleModal({
   article,
@@ -10,14 +15,17 @@ export default function ArticleModal({
   onClose,
   onSaved,
 }) {
+  const [closingProps, closeThen] = useClosing();
   const [approve, setApprove] = useState(false);
   const [author, setAuthor] = useState(article?.author || "");
   const [authorSuggestions, setAuthorSuggestions] = useState([]);
   const [title, setTitle] = useState(article?.title || "");
   const [description, setDescription] = useState(article?.description || "");
-  const [day, setDay] = useState(article?.day || "1");
-  const [month, setMonth] = useState(article?.month || "August");
-  const [year, setYear] = useState(article?.year || "2026");
+  const [day, setDay] = useState(article?.day || String(new Date().getDate()));
+  const [month, setMonth] = useState(
+    article?.month || new Date().toLocaleString("en-US", { month: "long" }),
+  );
+  const [year, setYear] = useState(article?.year || String(currentYear));
   const [photos, setPhotos] = useState(article?.photos || []);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -145,12 +153,14 @@ export default function ArticleModal({
 
   const handleDocFileInput = (e) => {
     const file = e.target.files[0];
+    e.target.value = ""; // let the same file be picked again
     processDocxFile(file);
   };
 
   // Image Upload Handlers
   const handleFileUpload = async (e) => {
     const files = Array.from(e.target.files);
+    e.target.value = ""; // let the same files be picked again
     if (!files.length) return;
     setUploading(true);
 
@@ -222,7 +232,7 @@ export default function ArticleModal({
           .insert([payload]);
         if (error) throw error;
       }
-      onSaved();
+      closeThen(onSaved);
     } catch (err) {
       console.error("Database Operation Error:", err);
       alert(`Database error: ${err.message}`);
@@ -232,8 +242,8 @@ export default function ArticleModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 relative animate-in fade-in zoom-in duration-200">
+    <div {...closingProps} className="modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 overflow-y-auto">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 relative modal-panel">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
           <div>
@@ -248,7 +258,7 @@ export default function ArticleModal({
             </p>
           </div>
           <button
-            onClick={onClose}
+            onClick={() => closeThen(onClose)}
             className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 transition"
           >
             ✕
@@ -269,7 +279,7 @@ export default function ArticleModal({
               placeholder="e.g. Juan Dela Cruz"
               value={author}
               onChange={(e) => setAuthor(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 transition"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-hidden focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 transition"
             />
             <datalist id="article-author-suggestions">
               {authorSuggestions.map((name) => (
@@ -289,7 +299,7 @@ export default function ArticleModal({
               placeholder="e.g. Feeding Program Launch"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 transition"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-hidden focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 transition"
             />
           </div>
 
@@ -302,7 +312,7 @@ export default function ArticleModal({
               <select
                 value={day}
                 onChange={(e) => setDay(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 transition"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 transition"
               >
                 {daysArray.map((d) => (
                   <option key={d} value={d}>
@@ -314,7 +324,7 @@ export default function ArticleModal({
               <select
                 value={month}
                 onChange={(e) => setMonth(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 transition"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 transition"
               >
                 {[
                   "January",
@@ -339,9 +349,9 @@ export default function ArticleModal({
               <select
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 transition"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 transition"
               >
-                {["2024", "2025", "2026", "2027"].map((y) => (
+                {YEARS.map((y) => (
                   <option key={y} value={y}>
                     {y}
                   </option>
@@ -395,7 +405,7 @@ export default function ArticleModal({
                 placeholder="Describe the activity, or drag and drop a Word document (.docx) here..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 transition"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-hidden focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 transition"
               />
             </div>
           </div>
@@ -461,7 +471,7 @@ export default function ArticleModal({
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => closeThen(onClose)}
               className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-bold hover:bg-slate-50 transition"
             >
               Cancel
@@ -469,7 +479,7 @@ export default function ArticleModal({
             <button
               type="submit"
               disabled={saving || uploading || parsingDoc}
-              className="px-5 py-2.5 rounded-xl text-white text-sm font-bold shadow-sm transition-all hover:opacity-90 disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl text-white text-sm font-bold shadow-xs transition-all hover:opacity-90 disabled:opacity-50"
               style={{
                 background: "linear-gradient(135deg, #7B1C1C, #881337)",
               }}

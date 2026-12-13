@@ -1,5 +1,6 @@
 import { MEDIA_APP_KEY, supabase } from "./supabase";
 
+// `retry: true` means the check itself failed (e.g. offline), not that access was denied.
 export async function validateMediaSession(session) {
   if (!session?.user?.id) {
     return { valid: false, error: "No active session." };
@@ -11,7 +12,7 @@ export async function validateMediaSession(session) {
   );
 
   if (ownerAccessError) {
-    return { valid: false, error: "Could not verify application access." };
+    return { valid: false, retry: true, error: "Could not verify application access." };
   }
 
   if (ownerAccess) {
@@ -19,7 +20,7 @@ export async function validateMediaSession(session) {
       "ensure_media_owner_profile",
     );
     if (ownerProfileError) {
-      return { valid: false, error: "Could not prepare the owner profile." };
+      return { valid: false, retry: true, error: "Could not prepare the owner profile." };
     }
   }
 
@@ -29,7 +30,11 @@ export async function validateMediaSession(session) {
     .eq("id", session.user.id)
     .maybeSingle();
 
-  if (profileError || !profile) {
+  if (profileError) {
+    return { valid: false, retry: true, error: "Could not load your profile." };
+  }
+
+  if (!profile) {
     return {
       valid: false,
       error: "This account is not registered for Media Manager.",
@@ -46,7 +51,11 @@ export async function validateMediaSession(session) {
     },
   );
 
-  if (allowError || !allowed) {
+  if (allowError) {
+    return { valid: false, retry: true, error: "Could not verify application access." };
+  }
+
+  if (!allowed) {
     return {
       valid: false,
       error: "Your email is no longer authorized to access Media Manager.",

@@ -3,7 +3,7 @@ import { MEDIA_APP_KEY, supabase } from "../lib/supabase";
 import { registrationErrorMessage } from "../lib/registrationError.mjs";
 import { validateMediaSession } from "../lib/mediaAuth";
 import iecesLogo from "../image/ieceslogo.png";
-import mediaManagerLogo from "../image/iecesmediamanager.png";
+import AnimatedLogo from "../components/AnimatedLogo";
 import loginBg1 from "../image/bg1.png";
 import loginBg2 from "../image/bg2.png";
 import loginBg3 from "../image/bg3.png.png";
@@ -16,11 +16,7 @@ export default function LoginPage() {
     <div className="h-screen flex overflow-hidden">
       {/* Left panel — branding */}
       <div
-        className="hidden md:flex w-1/2 flex-col items-center justify-center p-12 relative"
-        style={{
-          background:
-            "linear-gradient(145deg, #7B1C1C 0%, #881337 55%, #4C0D15 100%)",
-        }}
+        className="login-brand-panel hidden md:flex w-1/2 flex-col items-center justify-center p-12 relative"
       >
         <div className="absolute top-[-60px] left-[-60px] w-64 h-64 rounded-full opacity-10 border-2 border-white" />
         <div className="absolute bottom-[-40px] right-[-40px] w-80 h-80 rounded-full opacity-10 border-2 border-white" />
@@ -30,11 +26,7 @@ export default function LoginPage() {
             <span className="logo-ripple-ring" />
             <span className="logo-ripple-ring logo-ripple-ring-delay" />
             <div className="relative z-10 w-full h-full rounded-full bg-white/10 border-2 border-white/30 flex items-center justify-center overflow-hidden p-1">
-              <img
-                src={mediaManagerLogo}
-                alt="IECES Media Manager"
-                className="w-full h-full object-contain drop-shadow-lg"
-              />
+              <AnimatedLogo />
             </div>
           </div>
           <p className="text-rose-200 text-sm leading-relaxed max-w-xs mx-auto">
@@ -180,7 +172,7 @@ function LoginForm({ onGoRegister }) {
             onChange={(e) => setUsername(e.target.value)}
             placeholder="your_username"
             required
-            className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-rose-900/30 focus:border-rose-900 transition"
+            className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-rose-900/30 focus:border-rose-900 transition"
           />
         </div>
 
@@ -194,7 +186,7 @@ function LoginForm({ onGoRegister }) {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
             required
-            className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-rose-900/30 focus:border-rose-900 transition"
+            className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-rose-900/30 focus:border-rose-900 transition"
           />
         </div>
 
@@ -366,7 +358,7 @@ function RegisterForm({ onGoLogin, role }) {
               onChange={set("familyName")}
               placeholder="Dela Cruz"
               required
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-rose-900/30 focus:border-rose-900 transition"
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-rose-900/30 focus:border-rose-900 transition"
             />
           </div>
           <div>
@@ -379,7 +371,7 @@ function RegisterForm({ onGoLogin, role }) {
               onChange={set("firstName")}
               placeholder="Juan"
               required
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-rose-900/30 focus:border-rose-900 transition"
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-rose-900/30 focus:border-rose-900 transition"
             />
           </div>
         </div>
@@ -397,7 +389,7 @@ function RegisterForm({ onGoLogin, role }) {
             onChange={set("middleInitial")}
             placeholder="B."
             maxLength={3}
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-rose-900/30 focus:border-rose-900 transition"
+            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-rose-900/30 focus:border-rose-900 transition"
           />
         </div>
 
@@ -411,7 +403,7 @@ function RegisterForm({ onGoLogin, role }) {
             onChange={set("username")}
             placeholder="juan_delacruz"
             required
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-rose-900/30 focus:border-rose-900 transition"
+            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-rose-900/30 focus:border-rose-900 transition"
           />
         </div>
 
@@ -425,7 +417,7 @@ function RegisterForm({ onGoLogin, role }) {
             onChange={set("email")}
             placeholder="you@deped.gov.ph"
             required
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-rose-900/30 focus:border-rose-900 transition"
+            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-rose-900/30 focus:border-rose-900 transition"
           />
         </div>
 
@@ -439,7 +431,7 @@ function RegisterForm({ onGoLogin, role }) {
             onChange={set("password")}
             placeholder="Min. 6 characters"
             required
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-rose-900/30 focus:border-rose-900 transition"
+            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-rose-900/30 focus:border-rose-900 transition"
           />
         </div>
 
@@ -453,7 +445,7 @@ function RegisterForm({ onGoLogin, role }) {
             onChange={set("confirmPassword")}
             placeholder="Re-enter password"
             required
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-rose-900/30 focus:border-rose-900 transition"
+            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-rose-900/30 focus:border-rose-900 transition"
           />
         </div>
 

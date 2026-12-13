@@ -26,12 +26,14 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [showSplash, setShowSplash] = useState(false);
   const splashTimer = useRef(null);
+  const signedInUserId = useRef(null);
 
   useEffect(() => {
     let active = true;
 
     const loadSession = async (candidateSession, showLoginSplash = false) => {
       if (!candidateSession) {
+        signedInUserId.current = null;
         if (active) {
           setSession(null);
           setMediaProfile(null);
@@ -41,7 +43,9 @@ export default function App() {
       }
 
       const access = await validateMediaSession(candidateSession);
+      if (access.retry && signedInUserId.current === candidateSession.user.id) return;
       if (!access.valid) {
+        signedInUserId.current = null;
         await supabase.auth.signOut();
         if (active) {
           setSession(null);
@@ -52,10 +56,14 @@ export default function App() {
       }
 
       if (active) {
+        // Supabase re-emits SIGNED_IN whenever the window regains focus, so
+        // only treat it as a login when no one was signed in before.
+        const isNewLogin = signedInUserId.current !== candidateSession.user.id;
+        signedInUserId.current = candidateSession.user.id;
         setSession(candidateSession);
         setMediaProfile(access.profile);
         setLoading(false);
-        if (showLoginSplash) {
+        if (showLoginSplash && isNewLogin) {
           setShowSplash(true);
           clearTimeout(splashTimer.current);
           splashTimer.current = setTimeout(() => setShowSplash(false), 2200);
@@ -71,6 +79,7 @@ export default function App() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (event === "SIGNED_OUT") {
+        signedInUserId.current = null;
         setSession(null);
         setMediaProfile(null);
         setLoading(false);
@@ -98,11 +107,12 @@ export default function App() {
     setPresence(session, mediaProfile, "online");
     const heartbeat = setInterval(async () => {
       const access = await validateMediaSession(session);
+      if (access.retry) return;
       if (!access.valid) {
         await supabase.auth.signOut();
         return;
       }
-      setPresence(session, access.profile, "online");
+      setPresence(session, access.profile, document.hidden ? "offline" : "online");
     }, 60000);
     const updateVisibility = () =>
       setPresence(

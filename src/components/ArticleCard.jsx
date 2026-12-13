@@ -1,9 +1,9 @@
-export default function ArticleCard({ article, onEdit, onDelete, canEdit = true, isTeacher }) {
+export default function ArticleCard({ article, onEdit, onDelete, canEdit = true, isTeacher, removing }) {
   const photoCount = article.photos?.length || 0;
   const firstPhoto = photoCount > 0 ? article.photos[0] : null;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden flex flex-col group">
+    <div data-removing={removing || undefined} className="article-card bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all duration-200 overflow-hidden flex flex-col group">
       {/* Photo header area */}
       <div className="relative h-44 bg-slate-100 overflow-hidden">
         {firstPhoto ? (
@@ -14,7 +14,7 @@ export default function ArticleCard({ article, onEdit, onDelete, canEdit = true,
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center text-slate-300">
-            <span className="text-4xl mb-1">{article.icon}</span>
+            <span className="text-4xl mb-1">📰</span>
             <span className="text-xs font-medium text-slate-400">
               No image uploaded
             </span>
@@ -32,12 +32,12 @@ export default function ArticleCard({ article, onEdit, onDelete, canEdit = true,
       <div className="p-5 flex-1 flex flex-col">
         <div className="flex items-center justify-between gap-2 mb-2">
           <span
-            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${article.bg_color} ${article.border_color}`}
+            className="text-[10px] font-bold px-2.5 py-0.5 rounded-full border bg-amber-100 text-amber-900 border-amber-200"
           >
             {article.category}
           </span>
           <span className="text-[10px] text-slate-400 font-medium">
-            {article.date_label}
+            {article.month} {article.day}, {article.year}
           </span>
         </div>
 
