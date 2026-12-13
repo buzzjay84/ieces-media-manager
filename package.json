@@ -33,6 +33,7 @@
           ]
         }
       ],
+      "artifactName": "IECES-Media-Manager-Setup-${version}.${ext}",
       "icon": "public/iecesmediamanager.ico"
     },
     "mac": {

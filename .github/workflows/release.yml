@@ -27,7 +27,18 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      - name: Build and Publish Installer to GitHub Releases
-        run: npm run release
+      - name: Build Installer
+        run: npm run dist:win -- --publish never
+
+      # electron-builder's own publisher races itself when the release does not exist yet.
+      - name: Publish to GitHub Releases
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::notice::$tag is already released. Bump the version to publish again."
+            exit 0
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes release/*.exe release/*.exe.blockmap release/latest.yml
