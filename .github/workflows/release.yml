@@ -10,8 +10,8 @@ permissions:
 
 jobs:
   release:
-    # Releases are built and published in the public mirror only.
-    if: github.repository == 'buzzjay84/ieces-media-manager'
+    # Bridge release: also publish once on buzzjay84 so installs pointing there migrate to jaybhee84.
+    if: github.repository == 'jaybhee84/ieces-media-manager' || github.repository == 'buzzjay84/ieces-media-manager'
     runs-on: windows-latest
 
     steps:
